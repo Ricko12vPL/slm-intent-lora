@@ -1,6 +1,6 @@
 # Evaluation protocol
 
-**Status: DRAFT, 2026-12-01.** No result has been computed yet. The protocol is frozen by a commit titled `docs: freeze protocol` before the leak audit, the first step that produces a number. After the freeze, any change needs a dated entry in the deviation log (section 12).
+**Status: FROZEN, 2026-12-01**, by the commit titled `docs: freeze protocol`, approved by the author, before the leak audit (the first step that produces a number). Any later change needs a dated entry in the deviation log (section 12).
 
 ## 1. Question
 
