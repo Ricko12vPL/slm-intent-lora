@@ -1,0 +1,38 @@
+{
+  "grid": [
+    {
+      "features": "word",
+      "C": 1.0,
+      "val_accuracy": 0.8581418581418582
+    },
+    {
+      "features": "word",
+      "C": 10.0,
+      "val_accuracy": 0.8821178821178821
+    },
+    {
+      "features": "word",
+      "C": 100.0,
+      "val_accuracy": 0.8861138861138861
+    },
+    {
+      "features": "word+char",
+      "C": 1.0,
+      "val_accuracy": 0.9090909090909091
+    },
+    {
+      "features": "word+char",
+      "C": 10.0,
+      "val_accuracy": 0.9110889110889111
+    },
+    {
+      "features": "word+char",
+      "C": 100.0,
+      "val_accuracy": 0.9100899100899101
+    }
+  ],
+  "selected": {
+    "features": "word+char",
+    "C": 10.0
+  }
+}
