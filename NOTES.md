@@ -1,0 +1,16 @@
+# Notes
+
+Decisions made by the author. Claude Code drafts code and documents; the choices below are the author's.
+
+## Decisions
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-01 | Train with QLoRA on a Kaggle T4 GPU, not locally | 4-bit bitsandbytes needs CUDA; the Apple M5 Max would only allow plain LoRA or MLX, which changes what the project shows. The Mac runs evaluation, GGUF conversion and serving. |
+| 2026-12-01 | API baselines: Claude Opus 5.5 (frontier) and Claude Haiku 5.5 (low-cost tier) | Two points on the cost/accuracy line; projected total within the 20 USD cap. |
+| 2026-12-01 | Base model `google/gemma-4-E2B-it` as planned | Apache 2.0, not gated, supported by Unsloth, transformers and llama.cpp. |
+
+## Environment
+
+- Machine: MacBook Pro, Apple M5 Max, 36 GB unified memory (arm64). The workspace plan said a 2018 MacBook Pro; that was wrong and was corrected on 2026-12-01.
+- llama.cpp: release `b12445` (2026-11-16), source tarball SHA-256 `bfbc1c398f74b51c5a2e5d7ade6e73a5063e15267e2503b202c28c22a84124ee`, built with Metal into `vendor/` (gitignored).

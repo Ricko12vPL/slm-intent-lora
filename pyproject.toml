@@ -1,0 +1,56 @@
+[project]
+name = "slm-intent-lora"
+version = "0.1.0"
+description = "QLoRA fine-tune of a small open model on BANKING77 against TF-IDF and API baselines, with GGUF serving"
+readme = "README.md"
+license = "MIT"
+requires-python = "==3.12.*"
+# Pins: the newest release at least two weeks old on 2026-12-01.
+# Training dependencies (unsloth, bitsandbytes, trl) need CUDA; they are pinned in the Kaggle notebook.
+dependencies = [
+    "anthropic==2.8.0",  # same pin as rag-eval-aiact
+    "fastapi==0.163.2",
+    "httpx==0.28.1",
+    "numpy==2.5.5",
+    "peft==0.21.3",
+    "pyarrow==26.0.1",
+    "scikit-learn==1.9.1",
+    "torch==2.15.0",
+    "transformers==5.23.0",
+    "uvicorn==0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.5",
+]
+
+[tool.uv.sources]
+# CPU-only wheels on Linux (CI); PyPI wheels elsewhere.
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+strict = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
