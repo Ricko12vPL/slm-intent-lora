@@ -23,7 +23,7 @@ COMMIT = "{commit}"
 !git clone -q {REPO} repo && cd repo && git checkout -q {COMMIT}
 !pip freeze > /kaggle/working/pip_freeze.txt
 !nvidia-smi --query-gpu=name,memory.total --format=csv""",
-    """from unsloth import FastModel  # import first, so Unsloth can patch transformers
+    """from unsloth import FastModel, is_bfloat16_supported  # first, so Unsloth can patch transformers
 import json, shutil, torch
 from functools import partial
 from pathlib import Path
@@ -81,8 +81,9 @@ print(tokenizer.decode([t for t in example["labels"] if t != train_data.IGNORE])
         warmup_ratio=0.03,
         weight_decay=0.01,
         optim="adamw_8bit",
-        fp16=not torch.cuda.is_bf16_supported(),
-        bf16=torch.cuda.is_bf16_supported(),
+        # A T4 has no native bfloat16; torch.cuda.is_bf16_supported() can report emulation as support.
+        fp16=not is_bfloat16_supported(),
+        bf16=is_bfloat16_supported(),
         logging_steps=25,
         save_strategy="epoch",
         save_only_model=True,

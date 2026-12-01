@@ -44,6 +44,32 @@ def label_log_probs(model: Any, prompt: list[int], labels: list[list[int]], pad_
     return (token_log_probs * in_label).sum(dim=1).cpu()
 
 
+@torch.no_grad()
+def label_log_probs_cached(
+    model: Any, prompt: list[int], labels: list[list[int]], pad_id: int
+) -> torch.Tensor:
+    """The same sums as label_log_probs, with the prompt computed once.
+
+    The prompt's key/value cache is copied once per label, and only the label
+    tokens are run through the model. The first label token is predicted by
+    the prompt's last position; token i by label position i - 1.
+    """
+    device = next(model.parameters()).device
+    out = model(input_ids=torch.tensor([prompt], device=device), use_cache=True, logits_to_keep=1)
+    cache = out.past_key_values
+    cache.batch_repeat_interleave(len(labels))
+    longest = max(len(ids) for ids in labels)
+    padded = [ids + [pad_id] * (longest - len(ids)) for ids in labels]
+    targets = torch.tensor(padded, device=device)
+    following = model(input_ids=targets, past_key_values=cache, use_cache=True).logits[:, :-1]
+    first = out.logits[:, -1:].expand(len(labels), 1, -1)
+    log_probs = torch.log_softmax(torch.cat([first, following], dim=1).float(), dim=-1)
+    token_log_probs = log_probs.gather(-1, targets.unsqueeze(-1)).squeeze(-1)
+    lengths = torch.tensor([len(ids) for ids in labels], device=device)
+    in_label = torch.arange(longest, device=device).unsqueeze(0) < lengths.unsqueeze(1)
+    return (token_log_probs * in_label).sum(dim=1).cpu()
+
+
 def predict(scores: torch.Tensor, labels: Sequence[str] = LABELS) -> str:
     """Highest score; torch.argmax returns the first maximum, so ties go to the lower index."""
     return labels[int(torch.argmax(scores))]

@@ -1,6 +1,8 @@
 """Accuracy, macro-F1, bootstrap intervals, exact McNemar and Holm (PROTOCOL.md, section 10).
 
-Predictions and gold labels are sequences of label strings of equal length.
+Predictions and gold labels are sequences of label strings of equal length. A
+prediction may be None (an invalid output). It counts as wrong. In macro-F1 it
+is a false negative for the gold label and a false positive for no label.
 """
 
 from collections.abc import Callable, Sequence
@@ -14,20 +16,27 @@ from slm_intent_lora.labels import LABELS
 RESAMPLES = 10_000
 SEED = 0
 
-Metric = Callable[[Sequence[str], Sequence[str]], float]
+INVALID = "__invalid__"  # stands in for None; not one of the 77 labels
+
+Pred = str | None
+Metric = Callable[[Sequence[str], Sequence[Pred]], float]
 
 
-def accuracy(gold: Sequence[str], pred: Sequence[str]) -> float:
+def with_invalid(pred: Sequence[Pred]) -> list[str]:
+    return [INVALID if p is None else p for p in pred]
+
+
+def accuracy(gold: Sequence[str], pred: Sequence[Pred]) -> float:
     if len(gold) != len(pred) or not gold:
         raise ValueError("gold and pred must be non-empty and of equal length")
     return sum(g == p for g, p in zip(gold, pred, strict=True)) / len(gold)
 
 
-def macro_f1(gold: Sequence[str], pred: Sequence[str]) -> float:
+def macro_f1(gold: Sequence[str], pred: Sequence[Pred]) -> float:
     """Unweighted mean F1 over all 77 labels; a label never predicted nor present scores 0."""
     if len(gold) != len(pred) or not gold:
         raise ValueError("gold and pred must be non-empty and of equal length")
-    return float(f1_score(gold, pred, labels=list(LABELS), average="macro", zero_division=0))
+    return float(f1_score(gold, with_invalid(pred), labels=list(LABELS), average="macro", zero_division=0))
 
 
 def resample_indices(n: int, resamples: int = RESAMPLES, seed: int = SEED) -> np.ndarray:
@@ -36,27 +45,28 @@ def resample_indices(n: int, resamples: int = RESAMPLES, seed: int = SEED) -> np
 
 
 def bootstrap_ci(
-    metric: Metric, gold: Sequence[str], pred: Sequence[str], resamples: int = RESAMPLES
+    metric: Metric, gold: Sequence[str], pred: Sequence[Pred], resamples: int = RESAMPLES
 ) -> tuple[float, float]:
     """Percentile 95% interval of the metric over queries."""
-    g, p = np.asarray(gold), np.asarray(pred)
+    g, p = np.asarray(gold), np.asarray(with_invalid(pred))
     values = [metric(g[idx].tolist(), p[idx].tolist()) for idx in resample_indices(len(g), resamples)]
     low, high = np.percentile(values, [2.5, 97.5])
     return float(low), float(high)
 
 
 def paired_difference_ci(
-    gold: Sequence[str], pred_a: Sequence[str], pred_b: Sequence[str], resamples: int = RESAMPLES
+    gold: Sequence[str], pred_a: Sequence[Pred], pred_b: Sequence[Pred], resamples: int = RESAMPLES
 ) -> tuple[float, float, float]:
     """Accuracy of a minus accuracy of b, with a paired percentile 95% interval."""
     g = np.asarray(gold)
-    diff = (np.asarray(pred_a) == g).astype(float) - (np.asarray(pred_b) == g).astype(float)
+    right_a = np.asarray(with_invalid(pred_a)) == g
+    diff = right_a.astype(float) - (np.asarray(with_invalid(pred_b)) == g).astype(float)
     means = diff[resample_indices(len(g), resamples)].mean(axis=1)
     low, high = np.percentile(means, [2.5, 97.5])
     return float(diff.mean()), float(low), float(high)
 
 
-def mcnemar_exact(gold: Sequence[str], pred_a: Sequence[str], pred_b: Sequence[str]) -> float:
+def mcnemar_exact(gold: Sequence[str], pred_a: Sequence[Pred], pred_b: Sequence[Pred]) -> float:
     """Two-sided exact McNemar p-value: binomial test on the discordant pairs, success rate 1/2."""
     right_a = [p == g for g, p in zip(gold, pred_a, strict=True)]
     right_b = [p == g for g, p in zip(gold, pred_b, strict=True)]

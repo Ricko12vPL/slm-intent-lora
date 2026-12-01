@@ -80,7 +80,9 @@ All Gemma prompts are rendered with the model's own chat template (`apply_chat_t
 
 **Template check.** A unit test asserts two things:
 - the training text equals the scoring prompt followed by `label + "<turn|>"`;
-- the GGUF prompt string equals the same rendered prompt.
+- the token IDs of the training prompt equal the token IDs of the scoring prompt.
+
+`gguf-q4` gets the same token IDs: the prompt is sent to llama.cpp as IDs, not as text.
 
 ## 6. Label scoring (Gemma, PyTorch)
 
@@ -88,8 +90,20 @@ All Gemma prompts are rendered with the model's own chat template (`apply_chat_t
   - This is the sum, not a per-token average, so it is the probability of generating exactly `y` and then stopping.
   - Including `<turn|>` resolves labels that are token prefixes of other labels.
 - **Prediction.** The argmax over the 77 labels; ties go to the lower class index.
-- **Device and precision.** Every reported Gemma accuracy (validation and test) is computed on the author's Apple M5 Max with PyTorch MPS in bfloat16, with the adapter applied unmerged through `peft`. Training runs on a CUDA GPU (section 8); its in-training numbers are not reported.
-- **Correctness test.** The loop is the author's own PyTorch code, without `Trainer.evaluate`. A unit test checks it against a brute-force computation on a tiny random model.
+- **Device and precision.** Every reported Gemma accuracy (validation and test) is computed on the author's Apple M5 Max with PyTorch MPS in bfloat16, with the adapter applied unmerged through `peft`. The weights are checked against the Hugging Face hash: `model.safetensors` SHA-256 `2db5482b20d746879bb3ef79b5203e9075a2e2b98f54ec7c2f281c1477ddc550`. Training runs on a CUDA GPU (section 8); its in-training numbers are not reported.
+- **Computation.**
+  - The prompt is run once.
+  - Its key/value cache is repeated for the 77 labels, and only the label tokens are run (`score.label_log_probs_cached`).
+  - This avoids recomputing the roughly 600-token zero-shot prompt 77 times.
+- **Correctness tests.** The loop is the author's own PyTorch code, without `Trainer.evaluate`.
+  - Unit tests check the cached and the uncached computation against a brute-force sum on a tiny random model.
+  - Before the freeze, on the real model in float32 on MPS, the two computations agreed to within 2e-4 nats, including a 604-token prompt longer than the 512-token sliding window.
+  - In bfloat16 the two paths differ by rounding, up to about 1.5 nats on a 17-token label. Every reported Gemma number therefore uses the cached path only.
+- **Why bfloat16.** Float32 did not fit: with 36 GB of shared memory, loading the model in float32 drove the machine into swap and stalled scoring.
+- **bfloat16 sensitivity, measured before the freeze.** On 60 synthetic banking-style sentences (not BANKING77), the cached and uncached bfloat16 paths chose a different label:
+  - 0 of 60 times with the zero-shot prompt;
+  - 5 of 60 times with the fine-tune prompt on the untuned model, whose scores over labels are nearly flat.
+- **Reported indicator.** For each Gemma system, the share of queries whose top-two score margin is below 1.5 nats. This marks where rounding alone could change the prediction.
 
 ## 7. API baselines
 
@@ -101,7 +115,10 @@ All Gemma prompts are rendered with the model's own chat template (`apply_chat_t
 - **`claude-opus-5-5`.** Thinking cannot be disabled on this model, so it runs at `effort: low` with `max_tokens: 2048`.
 - **`claude-haiku-5-5`.** Thinking disabled, `effort: low`, `max_tokens: 64`.
 - **Parsing.** Take the final text block and strip whitespace, backticks, quotes and one trailing period. The prediction is valid only if the lower-cased result is exactly one of the 77 canonical labels.
-- **Invalid outputs.** An invalid output counts as wrong. This includes a refusal or `stop_reason: max_tokens`. The invalid rate is reported per system.
+- **Invalid outputs.** An invalid output counts as wrong. This includes a refusal or `stop_reason: max_tokens`.
+  - In macro-F1 it is a false negative for the gold label and a false positive for no label.
+  - The same rule applies to unconstrained GGUF outputs.
+  - The invalid rate is reported per system.
 - **Budget.**
   - Hard cap of 20 USD for the whole project, tracked by a ledger that reserves the worst-case cost before each batch.
   - Before any full run, a pilot of 20 validation queries per model measures the cost per query.
@@ -125,6 +142,9 @@ All Gemma prompts are rendered with the model's own chat template (`apply_chat_t
   2. At that epoch, the seed with the higher validation accuracy is the primary model; ties go to seed 0.
   3. The other seed is reported on test as well, as a measure of seed variability. It is not used for claims.
 - **Record.** The training notebook is committed with its saved output. Package versions are pinned in its first cell.
+- **If 4-bit fails.** The official Unsloth notebook for this model loads it in 16-bit, so 4-bit loading on a T4 is not yet proven.
+  - If 4-bit loading or training fails, the fallback is 16-bit LoRA with the same settings.
+  - It is recorded as a dated deviation, and every claim then says LoRA, not QLoRA.
 
 ## 9. Quantisation and serving
 
@@ -132,10 +152,14 @@ All Gemma prompts are rendered with the model's own chat template (`apply_chat_t
   - Merge the selected adapter into the bfloat16 base (`merge_and_unload`).
   - Convert the text model to GGUF F16 with llama.cpp `convert_hf_to_gguf.py`, at a pinned llama.cpp release recorded in NOTES.md.
   - Quantise to Q4_K_M with `llama-quantize`.
+- **Requests.** Requests go to `llama-server` `/completion`.
+  - The prompt is sent as token IDs from the Hugging Face tokenizer, so it is identical to the scored prompt.
+  - The server defaults stay on, including prompt caching.
 - **Decoding.**
   - Greedy decoding, temperature 0, at most 32 new tokens.
   - Constrained: a GBNF grammar whose root is the alternation of the 77 label strings.
   - Unconstrained: the same settings without the grammar. An output is invalid unless it is exactly one label after stripping whitespace.
+- **Backend.** Every reported GGUF accuracy and invalid rate (F16 and Q4_K_M) is computed on the CPU backend (`--device none -ngl 0`). The same file gave different labels on CPU and Metal in a smoke test, so the backend is fixed. Metal is used only for the second latency measurement.
 - **Reported for `gguf-q4`.**
   - Accuracy with the grammar.
   - Accuracy and invalid rate without the grammar.
@@ -145,7 +169,7 @@ All Gemma prompts are rendered with the model's own chat template (`apply_chat_t
   - The agreement rate between `gguf-q4` (grammar) and `gemma-qlora` (log-probability scoring) is also reported.
 - **Latency.**
   - Wall-clock time of one `/completion` request to a local `llama-server`, sent sequentially over the 1,001 validation queries after one warm-up request.
-  - Measured on CPU only (`-ngl 0`) and on the GPU (Metal, all layers offloaded). The thread count is llama.cpp's default, recorded.
+  - Measured on CPU only (`--device none -ngl 0`) and on the GPU (Metal, `-ngl 99`). The thread count is llama.cpp's default, 6 on this machine.
   - Reported as p50 and p95, naming the machine (Apple M5 Max, 36 GB) and noting that other work may run on it.
 - **Cost per 1,000 queries.**
   - API systems: billed USD from the reported usage at batch prices, and the same tokens at standard prices.
@@ -166,6 +190,7 @@ All Gemma prompts are rendered with the model's own chat template (`apply_chat_t
   - Per-label F1 for `gemma-qlora`.
   - All validation numbers.
 - **Final run.**
+  - Only on the author's explicit request.
   - All systems are evaluated on test once, together, after the selection record (section 11) is committed.
   - A run that crashes may be resumed; a completed run is never repeated.
   - Results go to `results/test/` and the README.

@@ -1,4 +1,4 @@
-.PHONY: setup data test lint leak tfidf-val
+.PHONY: setup data test lint leak tfidf-val api-pilot api-val gemma-zs-val notebook
 
 # Paid targets read ANTHROPIC_API_KEY from the gitignored .env (one line: ANTHROPIC_API_KEY=...)
 PAID := uv run --env-file .env
@@ -25,3 +25,17 @@ leak:  ## leak audit: counts and test IDs only, no text (PROTOCOL.md, section 3)
 
 tfidf-val:  ## TF-IDF grid on validation and selection (PROTOCOL.md, section 4)
 	uv run python -m slm_intent_lora.tfidf val
+
+api-pilot:  ## PAID: 20 validation queries per API model, to measure the cost per query (PROTOCOL.md, section 7)
+	$(PAID) python -m slm_intent_lora.api val claude-haiku-5-5 --pilot
+	$(PAID) python -m slm_intent_lora.api val claude-opus-5-5 --pilot
+
+api-val:  ## PAID: both API models on all 1,001 validation queries
+	$(PAID) python -m slm_intent_lora.api val claude-haiku-5-5
+	$(PAID) python -m slm_intent_lora.api val claude-opus-5-5
+
+gemma-zs-val:  ## Gemma zero-shot on validation (Apple MPS, bfloat16)
+	uv run python -m slm_intent_lora.gemma val --prompt zero-shot --out results/val/gemma-zs.jsonl
+
+notebook:  ## regenerate the Kaggle notebook for the current commit
+	uv run python notebooks/build_notebook.py $(shell git rev-parse HEAD)

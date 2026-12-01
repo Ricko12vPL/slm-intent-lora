@@ -58,7 +58,7 @@ def run(model: Any, tokenizer: Any, rows: list[data.Row], prompt: str, out: Path
                 continue
             start = time.perf_counter()
             ids = score.encode(tokenizer, prompts.render(tokenizer, build(row["text"])))
-            scores = score.label_log_probs(model, ids, candidates, tokenizer.pad_token_id)
+            scores = score.label_log_probs_cached(model, ids, candidates, tokenizer.pad_token_id)
             result = {
                 "id": row["id"],
                 "pred": score.predict(scores),

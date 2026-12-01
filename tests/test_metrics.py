@@ -67,3 +67,16 @@ def test_holm():
 
 def test_holm_caps_at_one():
     assert metrics.holm([0.5, 0.9]) == [1.0, 1.0]
+
+
+def test_invalid_prediction_is_wrong_and_no_false_positive():
+    # Gold A, A, B; predictions A, invalid, B. F1(A) = 2/3 (one miss), F1(B) = 1, nothing else.
+    assert metrics.accuracy([A, A, B], [A, None, B]) == pytest.approx(2 / 3)
+    assert metrics.macro_f1([A, A, B], [A, None, B]) == pytest.approx((2 / 3 + 1) / 77)
+
+
+def test_intervals_and_mcnemar_accept_invalid_predictions():
+    gold = [A, B] * 10
+    assert metrics.bootstrap_ci(metrics.macro_f1, gold, [None] * 20, resamples=50) == (0.0, 0.0)
+    assert metrics.paired_difference_ci(gold, gold, [None] * 20, resamples=50) == (1.0, 1.0, 1.0)
+    assert metrics.mcnemar_exact(gold, gold, [None] * 20) < 0.001

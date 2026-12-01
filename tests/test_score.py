@@ -36,6 +36,14 @@ def test_batched_scores_match_brute_force(model):
     assert torch.allclose(batched, expected, atol=1e-5)
 
 
+def test_cached_scores_match_brute_force(model):
+    prompt = [1, 7, 3, 9, 4, 2, 8]
+    labels = [[5, 6], [5, 6, 7], [8], [11, 12, 13, 14]]
+    cached = score.label_log_probs_cached(model, prompt, labels, pad_id=0)
+    expected = torch.tensor([brute_force(model, prompt, label) for label in labels])
+    assert torch.allclose(cached, expected, atol=1e-5)
+
+
 def test_padding_token_does_not_change_scores(model):
     prompt, labels = [1, 2, 3], [[4], [5, 6, 7]]
     first = score.label_log_probs(model, prompt, labels, pad_id=0)
