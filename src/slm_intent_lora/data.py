@@ -9,6 +9,7 @@ Two upstream names change ("Refund_not_showing_up", "reverted_card_payment?").
 import json
 import os
 import sys
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import pyarrow.parquet as pq
@@ -65,7 +66,7 @@ def split(rows: list[Row]) -> tuple[list[Row], list[Row]]:
     return sorted(fit, key=lambda r: r["id"]), sorted(val, key=lambda r: r["id"])
 
 
-def write_jsonl(rows: list[Row], path: Path) -> None:
+def write_jsonl(rows: Sequence[Mapping[str, object]], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
 
