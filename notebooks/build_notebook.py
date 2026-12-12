@@ -1,6 +1,7 @@
 """Write notebooks/train_qlora.ipynb from the cells below (PROTOCOL.md, section 8).
 
-The notebook runs on Kaggle with a T4 GPU and internet enabled. It clones this
+The notebook runs on Google Colab with a T4 GPU (Kaggle until 2026-12-12; see
+PROTOCOL.md, section 12). It clones this
 repository at a pinned commit, so training uses the same prompt and encoding code
 as scoring on the Mac. Usage: uv run python notebooks/build_notebook.py <commit>
 """
@@ -12,16 +13,17 @@ from pathlib import Path
 CELLS = [
     """# QLoRA fine-tune of Gemma 4 E2B-it on BANKING77 (slm-intent-lora)
 
-Kaggle settings: Accelerator **GPU T4**, Internet **on**. Run all cells; the outputs
-(6 adapters, training logs, package versions) are in `/kaggle/working/outputs.zip`.
+Colab: Runtime > Change runtime type > **T4 GPU**. Run all cells and keep the tab open; the
+outputs (6 adapters, training logs, package versions) are written to `/content/outputs.zip`,
+and the last cell downloads it.
 The protocol is PROTOCOL.md, section 8, in the repository.""",
     """import os
-os.environ["CUDA_VISIBLE_DEVICES"] = "0"  # one T4; no data parallelism
+os.environ["CUDA_VISIBLE_DEVICES"] = "0"  # one T4
 REPO = "https://github.com/Ricko12vPL/slm-intent-lora"
 COMMIT = "{commit}"
 !pip install -q unsloth==2026.11.6
 !git clone -q {REPO} repo && cd repo && git checkout -q {COMMIT}
-!pip freeze > /kaggle/working/pip_freeze.txt
+!pip freeze > /content/pip_freeze.txt
 !nvidia-smi --query-gpu=name,memory.total --format=csv""",
     """from unsloth import FastModel, is_bfloat16_supported  # first, so Unsloth can patch transformers
 import json, shutil, torch
@@ -35,7 +37,7 @@ from slm_intent_lora import config, data, prompts, train_data
 
 BASE = snapshot_download(config.BASE_MODEL, revision=config.BASE_REVISION)
 FIT = data.read_jsonl(Path("repo/data/processed/train.jsonl"))
-OUT = Path("/kaggle/working")
+OUT = Path("/content")
 print(len(FIT), torch.__version__, torch.cuda.get_device_name(0))""",
     """def load(seed):
     model, tokenizer = FastModel.from_pretrained(
@@ -117,8 +119,10 @@ model, tokenizer = load(1)
 train(1, model, tokenizer)""",
     """shutil.copy(OUT / "pip_freeze.txt", OUT / "adapters" / "pip_freeze.txt")
 shutil.make_archive(str(OUT / "outputs"), "zip", OUT / "adapters")
-!ls -R /kaggle/working/adapters | head -30
-!du -sh /kaggle/working/outputs.zip""",
+!ls -R /content/adapters | head -30
+!du -sh /content/outputs.zip
+from google.colab import files
+files.download("/content/outputs.zip")""",
 ]
 
 

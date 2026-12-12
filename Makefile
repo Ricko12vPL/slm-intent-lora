@@ -37,5 +37,5 @@ api-val:  ## PAID: both API models on all 1,001 validation queries
 gemma-zs-val:  ## Gemma zero-shot on validation (Apple MPS, bfloat16)
 	uv run python -m slm_intent_lora.gemma val --prompt zero-shot --out results/val/gemma-zs.jsonl
 
-notebook:  ## regenerate the Kaggle notebook for the current commit
+notebook:  ## regenerate the Colab training notebook for the current commit
 	uv run python notebooks/build_notebook.py $(shell git rev-parse HEAD)

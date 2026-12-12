@@ -211,3 +211,4 @@ All Gemma prompts are rendered with the model's own chat template (`apply_chat_t
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-12 | Training platform: Google Colab T4 instead of Kaggle T4 (sections 8 and 11). Same GPU model, same Unsloth pin, same training code at the freeze commit `d465139`; only the output path and the download step in the notebook change. | The author's Kaggle account could not pass identity verification, so GPU sessions stayed locked. No fine-tuning result existed at the time of the change. |

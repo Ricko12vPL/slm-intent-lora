@@ -10,6 +10,7 @@ Decisions made by the author. Claude Code drafts code and documents; the choices
 | 2026-12-01 | API baselines: Claude Opus 5.5 (frontier) and Claude Haiku 5.5 (low-cost tier) | Two points on the cost/accuracy line; projected total within the 20 USD cap. |
 | 2026-12-01 | Base model `google/gemma-4-E2B-it` as planned | Apache 2.0, not gated, supported by Unsloth, transformers and llama.cpp. |
 | 2026-12-01 | Freeze PROTOCOL.md after the toolchain smoke tests; approve the leak audit reading test text (counts and IDs only), the validation runs and the API pilot | Pre-registration before any number. |
+| 2026-12-12 | Drop Kaggle; train on Google Colab (free T4) | Kaggle identity verification kept failing after ID and phone confirmation, so GPU sessions stayed locked. Colab gives the same T4. |
 
 ## Environment
 
