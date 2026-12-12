@@ -13,10 +13,10 @@ from pathlib import Path
 CELLS = [
     """# QLoRA fine-tune of Gemma 4 E2B-it on BANKING77 (slm-intent-lora)
 
-Colab: Runtime > Change runtime type > **T4 GPU**. Run all cells, allow Google Drive access,
-and keep the tab open. The outputs (6 adapters, training logs, package versions) go to
-`MyDrive/slm-intent-lora/` on Google Drive, so a finished seed survives a disconnect; after a
-disconnect, run all cells again and finished seeds are skipped.
+Colab: Runtime > Change runtime type > **T4 GPU**. Run all cells and keep the tab open. When a
+seed finishes, its 3 adapters, training log and package versions download to your computer as
+`seed0.zip` or `seed1.zip` (allow multiple downloads if the browser asks). After a disconnect,
+set `SEEDS` in the first code cell to the seeds not yet downloaded and run all cells again.
 The protocol is PROTOCOL.md, section 8, in the repository.""",
     """import os
 os.environ["CUDA_VISIBLE_DEVICES"] = "0"  # one T4
@@ -27,22 +27,21 @@ COMMIT = "{commit}"
 !cd repo && git checkout -q {COMMIT} && git rev-parse HEAD
 !pip freeze > /content/pip_freeze.txt
 !nvidia-smi --query-gpu=name,memory.total --format=csv
-from google.colab import drive
-drive.mount("/content/drive")""",
+SEEDS = (0, 1)  # after a disconnect, keep only the seeds whose zip has not been downloaded""",
     """from unsloth import FastModel, is_bfloat16_supported  # first, so Unsloth can patch transformers
 import json, shutil, torch
 from functools import partial
 from pathlib import Path
 from huggingface_hub import snapshot_download
 from transformers import Trainer, TrainingArguments
+from google.colab import files
 import sys
 sys.path.insert(0, "repo/src")  # the repository's own modules, at the pinned commit
 from slm_intent_lora import config, data, prompts, train_data
 
 BASE = snapshot_download(config.BASE_MODEL, revision=config.BASE_REVISION)
 FIT = data.read_jsonl(Path("repo/data/processed/train.jsonl"))
-OUT = Path("/content/drive/MyDrive/slm-intent-lora")  # survives a disconnect
-OUT.mkdir(parents=True, exist_ok=True)
+OUT = Path("/content")
 print(len(FIT), torch.__version__, torch.cuda.get_device_name(0))""",
     """def load(seed):
     model, processor = FastModel.from_pretrained(
@@ -65,7 +64,7 @@ print(len(FIT), torch.__version__, torch.cuda.get_device_name(0))""",
     return model, tokenizer
 
 
-model, tokenizer = load(0)
+model, tokenizer = load(SEEDS[0])
 # The chat template must be the checkpoint's own, exactly as used for scoring on the Mac.
 prompt, target = prompts.training_text(tokenizer, "my card has not arrived", "card_arrival")
 user = prompts.FINE_TUNE_USER.format(text="my card has not arrived")
@@ -77,12 +76,9 @@ assert all("language_model" in n for n in trainable), "only the language model m
 example = train_data.encode_example(tokenizer, FIT[0]["text"], FIT[0]["label"])
 print(tokenizer.decode([t for t in example["labels"] if t != train_data.IGNORE]))""",
     """def train(seed, model, tokenizer):
-    if (OUT / "adapters" / f"seed{seed}" / "log_history.json").exists():
-        print(f"seed {seed} already trained; skipped")
-        return
     examples = [train_data.encode_example(tokenizer, r["text"], r["label"]) for r in FIT]
     assert max(len(e["input_ids"]) for e in examples) <= 256
-    run_dir = Path("/content/runs") / f"seed{seed}"  # local disk; only the adapters go to Drive
+    run_dir = OUT / "runs" / f"seed{seed}"
     args = TrainingArguments(
         output_dir=str(run_dir),
         per_device_train_batch_size=16,
@@ -122,19 +118,21 @@ print(tokenizer.decode([t for t in example["labels"] if t != train_data.IGNORE])
         target.mkdir(parents=True, exist_ok=True)
         for name in ("adapter_model.safetensors", "adapter_config.json"):
             shutil.copy(checkpoint / name, target / name)
-    shutil.copy(run_dir / "log_history.json", OUT / "adapters" / f"seed{seed}" / "log_history.json")
+    seed_dir = OUT / "adapters" / f"seed{seed}"
+    shutil.copy(run_dir / "log_history.json", seed_dir / "log_history.json")
+    shutil.copy(OUT / "pip_freeze.txt", seed_dir / "pip_freeze.txt")
+    # Download each seed as soon as it is done, so a later disconnect cannot lose it.
+    files.download(shutil.make_archive(str(OUT / f"seed{seed}"), "zip", seed_dir))
 
 
-train(0, model, tokenizer)""",
-    """del model
-torch.cuda.empty_cache()
-model, tokenizer = load(1)
-train(1, model, tokenizer)""",
-    """shutil.copy("/content/pip_freeze.txt", OUT / "adapters" / "pip_freeze.txt")
-shutil.make_archive("/content/outputs", "zip", OUT / "adapters")
-shutil.copy("/content/outputs.zip", OUT / "outputs.zip")
-!ls -R /content/drive/MyDrive/slm-intent-lora/adapters | head -30
-!du -sh /content/drive/MyDrive/slm-intent-lora/outputs.zip""",
+for i, seed in enumerate(SEEDS):
+    if i > 0:
+        del model
+        torch.cuda.empty_cache()
+        model, tokenizer = load(seed)
+    train(seed, model, tokenizer)""",
+    """!ls -lh /content/seed*.zip
+!ls -R /content/adapters | head -30""",
 ]
 
 
