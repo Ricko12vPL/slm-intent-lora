@@ -23,7 +23,8 @@ os.environ["CUDA_VISIBLE_DEVICES"] = "0"  # one T4
 REPO = "https://github.com/Ricko12vPL/slm-intent-lora"
 COMMIT = "{commit}"
 !pip install -q unsloth==2026.11.6
-!git clone -q {REPO} repo && cd repo && git checkout -q {COMMIT}
+![ -d repo ] || git clone -q {REPO} repo  # a rerun in the same session reuses the clone
+!cd repo && git checkout -q {COMMIT} && git rev-parse HEAD
 !pip freeze > /content/pip_freeze.txt
 !nvidia-smi --query-gpu=name,memory.total --format=csv
 from google.colab import drive
