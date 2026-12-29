@@ -1,4 +1,4 @@
-.PHONY: setup data test lint leak tfidf-val api-pilot api-val gemma-zs-val notebook
+.PHONY: setup data test lint leak tfidf-val api-pilot api-val gemma-zs-val train
 
 # Paid targets read ANTHROPIC_API_KEY from the gitignored .env (one line: ANTHROPIC_API_KEY=...)
 PAID := uv run --env-file .env
@@ -37,5 +37,6 @@ api-val:  ## PAID: both API models on all 1,001 validation queries
 gemma-zs-val:  ## Gemma zero-shot on validation (Apple MPS, bfloat16)
 	uv run python -m slm_intent_lora.gemma val --prompt zero-shot --out results/val/gemma-zs.jsonl
 
-notebook:  ## regenerate the Colab training notebook for the current commit
-	uv run python notebooks/build_notebook.py $(shell git rev-parse HEAD)
+train:  ## LoRA fine-tune, seeds 0 and 1, 3 epochs each (Apple MPS, about 35 minutes per seed)
+	caffeinate -i uv run python -m slm_intent_lora.train --seed 0
+	caffeinate -i uv run python -m slm_intent_lora.train --seed 1

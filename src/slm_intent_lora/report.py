@@ -13,7 +13,7 @@ from typing import Any
 
 from slm_intent_lora import data, metrics
 
-SYSTEMS = ("tfidf", "gemma-zs", "haiku-zs", "opus-zs", "gemma-qlora", "gguf-q4")
+SYSTEMS = ("tfidf", "gemma-zs", "haiku-zs", "opus-zs", "gemma-lora", "gguf-q4")
 MARGIN = 1.5  # nats; the largest bfloat16 path difference measured before the freeze
 
 

@@ -13,3 +13,5 @@ models/
 vendor/
 .DS_Store
 data/raw/
+adapters/
+runs/
