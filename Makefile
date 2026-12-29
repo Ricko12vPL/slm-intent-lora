@@ -1,4 +1,4 @@
-.PHONY: setup data test lint leak tfidf-val api-pilot api-val gemma-zs-val train
+.PHONY: setup data test lint leak tfidf-val api-pilot api-val gemma-zs-val train lora-val
 
 # Paid targets read ANTHROPIC_API_KEY from the gitignored .env (one line: ANTHROPIC_API_KEY=...)
 PAID := uv run --env-file .env
@@ -40,3 +40,9 @@ gemma-zs-val:  ## Gemma zero-shot on validation (Apple MPS, bfloat16)
 train:  ## LoRA fine-tune, seeds 0 and 1, 3 epochs each (Apple MPS, about 35 minutes per seed)
 	caffeinate -i uv run python -m slm_intent_lora.train --seed 0
 	caffeinate -i uv run python -m slm_intent_lora.train --seed 1
+
+lora-val:  ## score the 6 epoch adapters on validation (Apple MPS, bfloat16), for selection (PROTOCOL.md, section 8)
+	for s in 0 1; do for e in 1 2 3; do \
+		uv run python -m slm_intent_lora.gemma val --prompt fine-tune --adapter adapters/seed$$s/epoch$$e \
+			--out results/val/lora/seed$$s-epoch$$e.jsonl || exit 1; \
+	done; done
