@@ -1,0 +1,17 @@
+{
+  "tfidf": {
+    "features": "word+char",
+    "C": 10.0
+  },
+  "epoch": 3,
+  "primary_seed": 1,
+  "other_seed": 0,
+  "sha256": {
+    "adapters/seed1/epoch3/adapter_model.safetensors": "2e4d38fe5dd0db5bdd4ccee18cafdf3f68e68aad5dd31fda803bb86df1c16c78",
+    "adapters/seed1/epoch3/adapter_config.json": "0e25542531b1d3d2ace296d354ba70cc5d33195c484dd349465a80a97fb8018e",
+    "adapters/seed0/epoch3/adapter_model.safetensors": "1fd2be63fa193bc491c538e423d04c326771f1941ff30d30ba61a3ca09f37695",
+    "adapters/seed0/epoch3/adapter_config.json": "0e25542531b1d3d2ace296d354ba70cc5d33195c484dd349465a80a97fb8018e",
+    "models/gemma-lora-f16.gguf": "b03a22b5663561428b43ebd890c5e772f24f0d9d1e77eda8119f05acfa453cf1",
+    "models/gemma-lora-q4_k_m.gguf": "3eb2d9fc48075a1e59bca9489398e85958a4b68a0ad4f492f7b71bf329112760"
+  }
+}

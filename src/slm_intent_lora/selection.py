@@ -8,6 +8,8 @@ Every adapter is scored on the same 1,001 queries, so comparing counts of correc
 the same as comparing accuracies, without floating-point ties.
 """
 
+import argparse
+import hashlib
 import json
 import shutil
 import sys
@@ -18,6 +20,7 @@ from slm_intent_lora import data, report
 SEEDS = (0, 1)
 EPOCHS = (1, 2, 3)
 VAL = Path("results/val")
+RECORD = Path("results/selection_record.json")
 
 Run = tuple[int, int]  # (seed, epoch)
 
@@ -51,5 +54,41 @@ def run() -> dict[str, object]:
     return result
 
 
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def record() -> dict[str, object]:
+    """The selection record of PROTOCOL.md, section 11, step 8, committed before the test run."""
+    chosen = json.loads((VAL / "lora_selection.json").read_text(encoding="utf-8"))
+    tfidf = json.loads((VAL / "tfidf_selection.json").read_text(encoding="utf-8"))["selected"]
+    adapter = Path(f"adapters/seed{chosen['primary_seed']}/epoch{chosen['epoch']}")
+    other = Path(f"adapters/seed{chosen['other_seed']}/epoch{chosen['epoch']}")
+    files = [
+        adapter / "adapter_model.safetensors",
+        adapter / "adapter_config.json",
+        other / "adapter_model.safetensors",
+        other / "adapter_config.json",
+        Path("models/gemma-lora-f16.gguf"),
+        Path("models/gemma-lora-q4_k_m.gguf"),
+    ]
+    result = {
+        "tfidf": tfidf,
+        "epoch": chosen["epoch"],
+        "primary_seed": chosen["primary_seed"],
+        "other_seed": chosen["other_seed"],
+        "sha256": {str(f): sha256(f) for f in files},
+    }
+    RECORD.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    return result
+
+
 if __name__ == "__main__":
-    sys.stdout.write(json.dumps(run(), indent=2) + "\n")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("step", choices=["choose", "record"])
+    step = parser.parse_args().step
+    sys.stdout.write(json.dumps(run() if step == "choose" else record(), indent=2) + "\n")

@@ -1,4 +1,4 @@
-.PHONY: setup data test lint leak tfidf-val api-pilot api-val gemma-zs-val train lora-val
+.PHONY: setup data test lint leak tfidf-val api-pilot api-val gemma-zs-val train lora-val select gguf gguf-val gguf-report record
 
 # Paid targets read ANTHROPIC_API_KEY from the gitignored .env (one line: ANTHROPIC_API_KEY=...)
 PAID := uv run --env-file .env
@@ -46,3 +46,24 @@ lora-val:  ## score the 6 epoch adapters on validation (Apple MPS, bfloat16), fo
 		uv run python -m slm_intent_lora.gemma val --prompt fine-tune --adapter adapters/seed$$s/epoch$$e \
 			--out results/val/lora/seed$$s-epoch$$e.jsonl || exit 1; \
 	done; done
+
+select:  ## choose epoch and primary seed from the 6 validation runs (PROTOCOL.md, section 8)
+	uv run python -m slm_intent_lora.selection choose
+
+ADAPTER := adapters/seed1/epoch3
+GGUF_EVAL := uv run python -m slm_intent_lora.gguf eval val
+
+gguf:  ## merge the selected adapter (results/val/lora_selection.json), convert to F16 GGUF, quantise to Q4_K_M
+	uv run python -m slm_intent_lora.gguf build --adapter $(ADAPTER) --name gemma-lora
+
+gguf-val:  ## GGUF on validation: accuracy on CPU (grammar, free; Q4_K_M and F16), latency on CPU and Metal (section 9)
+	$(GGUF_EVAL) --model models/gemma-lora-q4_k_m.gguf --backend cpu --out results/val/gguf-q4.jsonl
+	$(GGUF_EVAL) --model models/gemma-lora-q4_k_m.gguf --backend cpu --free --out results/val/gguf/q4-cpu-free.jsonl
+	$(GGUF_EVAL) --model models/gemma-lora-f16.gguf --backend cpu --out results/val/gguf/f16-cpu-grammar.jsonl
+	$(GGUF_EVAL) --model models/gemma-lora-q4_k_m.gguf --backend metal --out results/val/gguf/q4-metal-grammar.jsonl
+
+gguf-report:  ## GGUF validation summary: accuracy, invalid rate, Q4 vs F16, latency p50/p95, file sizes
+	uv run python -m slm_intent_lora.gguf_report
+
+record:  ## selection record with SHA-256 of the chosen adapters and GGUF files (PROTOCOL.md, section 11, step 8)
+	uv run python -m slm_intent_lora.selection record

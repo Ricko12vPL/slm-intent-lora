@@ -1,0 +1,37 @@
+{
+  "n": 1001,
+  "accuracy_cpu": {
+    "q4_grammar": 0.9370629370629371,
+    "q4_free": 0.9370629370629371,
+    "f16_grammar": 0.949050949050949
+  },
+  "invalid_rate_cpu": {
+    "q4_grammar": 0.0,
+    "q4_free": 0.000999000999000999,
+    "f16_grammar": 0.0
+  },
+  "q4_minus_f16_grammar": {
+    "difference": -0.011988011988011988,
+    "ci": [
+      -0.01998001998001998,
+      -0.004995004995004995
+    ]
+  },
+  "agreement_q4_grammar_with_gemma_lora": 0.9760239760239761,
+  "latency_ms_q4_grammar": {
+    "cpu": {
+      "p50": 206.7,
+      "p95": 303.5
+    },
+    "metal": {
+      "p50": 85.4,
+      "p95": 128.3
+    }
+  },
+  "machine": "Apple M5 Max, 36 GB; other work may have run at the same time",
+  "bytes": {
+    "f16_gguf": 9273522336,
+    "q4_k_m_gguf": 3416114336,
+    "adapter": 96693360
+  }
+}
