@@ -13,6 +13,7 @@ import hashlib
 import json
 import shutil
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from slm_intent_lora import data, report
@@ -87,8 +88,19 @@ def record() -> dict[str, object]:
     return result
 
 
+def verify(path: Path = RECORD) -> dict[str, str]:
+    """Before the test run: every recorded file still has its recorded SHA-256."""
+    recorded: dict[str, str] = json.loads(path.read_text(encoding="utf-8"))["sha256"]
+    changed = [name for name, digest in recorded.items() if sha256(Path(name)) != digest]
+    if changed:
+        raise ValueError(f"files changed since the selection record: {changed}")
+    return recorded
+
+
+STEPS: dict[str, Callable[[], object]] = {"choose": run, "record": record, "verify": verify}
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("step", choices=["choose", "record"])
+    parser.add_argument("step", choices=sorted(STEPS))
     step = parser.parse_args().step
-    sys.stdout.write(json.dumps(run() if step == "choose" else record(), indent=2) + "\n")
+    sys.stdout.write(json.dumps(STEPS[step](), indent=2) + "\n")

@@ -80,3 +80,11 @@ def test_intervals_and_mcnemar_accept_invalid_predictions():
     assert metrics.bootstrap_ci(metrics.macro_f1, gold, [None] * 20, resamples=50) == (0.0, 0.0)
     assert metrics.paired_difference_ci(gold, gold, [None] * 20, resamples=50) == (1.0, 1.0, 1.0)
     assert metrics.mcnemar_exact(gold, gold, [None] * 20) < 0.001
+
+
+def test_per_label_f1_counts_invalid_as_wrong():
+    f1 = metrics.per_label_f1([A, A, B], [A, None, B])
+    assert f1[A] == pytest.approx(2 / 3)
+    assert f1[B] == 1.0
+    assert f1[C] == 0.0
+    assert list(f1) == list(LABELS)

@@ -89,3 +89,9 @@ def holm(pvalues: Sequence[float]) -> list[float]:
         running = max(running, min(1.0, (m - rank) * pvalues[i]))
         adjusted[i] = running
     return adjusted
+
+
+def per_label_f1(gold: Sequence[str], pred: Sequence[Pred]) -> dict[str, float]:
+    """F1 of each of the 77 labels, in class-index order."""
+    scores = f1_score(gold, with_invalid(pred), labels=list(LABELS), average=None, zero_division=0)
+    return {label: float(s) for label, s in zip(LABELS, scores, strict=True)}

@@ -1,4 +1,4 @@
-.PHONY: setup data test lint leak tfidf-val api-pilot api-val gemma-zs-val train lora-val select gguf gguf-val gguf-report record
+.PHONY: setup data test lint leak tfidf-val api-pilot api-val gemma-zs-val train lora-val select gguf gguf-val gguf-report record final-run final-report serve
 
 # Paid targets read ANTHROPIC_API_KEY from the gitignored .env (one line: ANTHROPIC_API_KEY=...)
 PAID := uv run --env-file .env
@@ -67,3 +67,24 @@ gguf-report:  ## GGUF validation summary: accuracy, invalid rate, Q4 vs F16, lat
 
 record:  ## selection record with SHA-256 of the chosen adapters and GGUF files (PROTOCOL.md, section 11, step 8)
 	uv run python -m slm_intent_lora.selection record
+
+OTHER_ADAPTER := adapters/seed0/epoch3
+SCORE_TEST := $(UNSEAL) caffeinate -i uv run python -m slm_intent_lora.gemma test
+GGUF_TEST := $(UNSEAL) caffeinate -i uv run python -m slm_intent_lora.gguf eval test --model models/gemma-lora-q4_k_m.gguf --backend cpu
+
+final-run:  ## PAID, ONCE: every system on the sealed test split, after `make record` (PROTOCOL.md, sections 10-11)
+	uv run python -m slm_intent_lora.selection verify
+	$(UNSEAL) uv run python -m slm_intent_lora.tfidf test
+	$(UNSEAL) $(PAID) python -m slm_intent_lora.api test claude-haiku-5-5
+	$(UNSEAL) $(PAID) python -m slm_intent_lora.api test claude-opus-5-5
+	$(SCORE_TEST) --prompt zero-shot --out results/test/gemma-zs.jsonl
+	$(SCORE_TEST) --prompt fine-tune --adapter $(ADAPTER) --out results/test/gemma-lora.jsonl
+	$(SCORE_TEST) --prompt fine-tune --adapter $(OTHER_ADAPTER) --out results/test/gemma-lora-other-seed.jsonl
+	$(GGUF_TEST) --out results/test/gguf-q4.jsonl
+	$(GGUF_TEST) --free --out results/test/gguf/q4-cpu-free.jsonl
+
+final-report:  ## test tables: primary comparisons (McNemar + Holm), near-duplicate-free subset, per-label F1, API cost
+	$(UNSEAL) uv run python -m slm_intent_lora.final test
+
+serve:  ## POST /classify on http://127.0.0.1:8000, served by the Q4_K_M GGUF build on CPU
+	uv run python -m slm_intent_lora.serve

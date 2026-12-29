@@ -12,6 +12,7 @@ Decisions made by the author. Claude Code drafts code and documents; the choices
 | 2026-12-01 | Freeze PROTOCOL.md after the toolchain smoke tests; approve the leak audit reading test text (counts and IDs only), the validation runs and the API pilot | Pre-registration before any number. |
 | 2026-12-12 | Drop Kaggle; train on Google Colab (free T4) | Kaggle identity verification kept failing after ID and phone confirmation, so GPU sessions stayed locked. Colab gives the same T4. |
 | 2026-12-29 | Train plain LoRA (bfloat16 base, no 4-bit) on the M5 Max instead of QLoRA on a cloud T4 | Colab kept failing and the only AWS account at hand has no GPU quota. This is the 16-bit fallback already written in PROTOCOL.md, section 8; every claim now says LoRA. |
+| 2026-12-29 | Run the single test pass now, for all systems, after the selection record (commit `42d12c1`) | Validation work is complete; asked for the final run so the project can be finished. |
 
 ## Environment
 

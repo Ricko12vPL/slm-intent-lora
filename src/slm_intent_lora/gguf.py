@@ -98,24 +98,25 @@ def parse(text: str) -> str | None:
     return label if label in VALID else None
 
 
+def encode(tokenizer: Any, text: str) -> list[int]:
+    """Token IDs of the fine-tune prompt, exactly as the PyTorch scoring renders it."""
+    prompt = prompts.render(tokenizer, prompts.fine_tune_messages(text))
+    ids: list[int] = tokenizer(prompt, add_special_tokens=False)["input_ids"]
+    return ids
+
+
 def evaluate(url: str, tokenizer: Any, rows: list[data.Row], grammar: bool, out: Path) -> None:
     """Classify rows one at a time after one warm-up request; resumes an interrupted file."""
     done = set()
     if out.exists():
         done = {json.loads(line)["id"] for line in out.read_text(encoding="utf-8").splitlines() if line}
-
-    def encode(text: str) -> list[int]:
-        prompt = prompts.render(tokenizer, prompts.fine_tune_messages(text))
-        ids: list[int] = tokenizer(prompt, add_special_tokens=False)["input_ids"]
-        return ids
-
-    request(url, encode("warm-up request"), grammar)
+    request(url, encode(tokenizer, "warm-up request"), grammar)
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("a", encoding="utf-8") as handle:
         for row in rows:
             if row["id"] in done:
                 continue
-            text, stop, ms = request(url, encode(row["text"]), grammar)
+            text, stop, ms = request(url, encode(tokenizer, row["text"]), grammar)
             label = parse(text)
             result = {
                 "id": row["id"],
