@@ -1,0 +1,379 @@
+{
+  "split": "test",
+  "systems": {
+    "tfidf": {
+      "n": 3080,
+      "accuracy": 0.9136363636363637,
+      "accuracy_ci": [
+        0.9032467532467533,
+        0.9233766233766234
+      ],
+      "macro_f1": 0.9137135583552928,
+      "macro_f1_ci": [
+        0.9026272186988846,
+        0.9224711206423334
+      ],
+      "invalid_rate": 0.0,
+      "low_margin_share": null
+    },
+    "gemma-zs": {
+      "n": 3080,
+      "accuracy": 0.6694805194805195,
+      "accuracy_ci": [
+        0.6529220779220779,
+        0.686038961038961
+      ],
+      "macro_f1": 0.6543314977852277,
+      "macro_f1_ci": [
+        0.6368459564076998,
+        0.6667488884843304
+      ],
+      "invalid_rate": 0.0,
+      "low_margin_share": 0.040584415584415584
+    },
+    "opus-zs": {
+      "n": 3080,
+      "accuracy": 0.8863636363636364,
+      "accuracy_ci": [
+        0.875,
+        0.8974025974025974
+      ],
+      "macro_f1": 0.88346604480413,
+      "macro_f1_ci": [
+        0.8710305811067148,
+        0.8934818174758146
+      ],
+      "invalid_rate": 0.0003246753246753247,
+      "low_margin_share": null
+    },
+    "haiku-zs": {
+      "n": 3080,
+      "accuracy": 0.7652597402597403,
+      "accuracy_ci": [
+        0.7503246753246753,
+        0.7801948051948052
+      ],
+      "macro_f1": 0.762264410284819,
+      "macro_f1_ci": [
+        0.7465090425376878,
+        0.7740385498280049
+      ],
+      "invalid_rate": 0.007142857142857143,
+      "low_margin_share": null
+    },
+    "gemma-lora": {
+      "n": 3080,
+      "accuracy": 0.9353896103896104,
+      "accuracy_ci": [
+        0.9262987012987013,
+        0.9438311688311688
+      ],
+      "macro_f1": 0.9354470917827789,
+      "macro_f1_ci": [
+        0.9258080552399863,
+        0.9431102879271398
+      ],
+      "invalid_rate": 0.0,
+      "low_margin_share": 0.06168831168831169
+    },
+    "gguf-q4": {
+      "n": 3080,
+      "accuracy": 0.9324675324675324,
+      "accuracy_ci": [
+        0.9233766233766234,
+        0.9409090909090909
+      ],
+      "macro_f1": 0.9324963362563397,
+      "macro_f1_ci": [
+        0.9227145908933981,
+        0.940451969741079
+      ],
+      "invalid_rate": 0.0,
+      "low_margin_share": null
+    },
+    "gguf-q4-free": {
+      "n": 3080,
+      "accuracy": 0.9314935064935065,
+      "accuracy_ci": [
+        0.9223944805194806,
+        0.9402597402597402
+      ],
+      "macro_f1": 0.933017844277024,
+      "macro_f1_ci": [
+        0.9231924968594432,
+        0.9408977256309301
+      ],
+      "invalid_rate": 0.003246753246753247,
+      "low_margin_share": null
+    },
+    "gemma-lora-other-seed": {
+      "n": 3080,
+      "accuracy": 0.9321428571428572,
+      "accuracy_ci": [
+        0.923051948051948,
+        0.9409090909090909
+      ],
+      "macro_f1": 0.9320545364265516,
+      "macro_f1_ci": [
+        0.9220960024332426,
+        0.9402394111958342
+      ],
+      "invalid_rate": 0.0,
+      "low_margin_share": 0.06038961038961039
+    }
+  },
+  "comparisons": {
+    "tfidf": {
+      "difference": 0.021753246753246754,
+      "ci": [
+        0.012662337662337663,
+        0.03116883116883117
+      ],
+      "p": 5.734010402615864e-06,
+      "p_holm": 5.734010402615864e-06,
+      "verdict": "better"
+    },
+    "gemma-zs": {
+      "difference": 0.26590909090909093,
+      "ci": [
+        0.2487012987012987,
+        0.2827922077922078
+      ],
+      "p": 1.220798676443575e-194,
+      "p_holm": 4.8831947057743e-194,
+      "verdict": "better"
+    },
+    "opus-zs": {
+      "difference": 0.04902597402597403,
+      "ci": [
+        0.03831168831168831,
+        0.06038961038961039
+      ],
+      "p": 9.525168460118283e-19,
+      "p_holm": 1.9050336920236565e-18,
+      "verdict": "better"
+    },
+    "haiku-zs": {
+      "difference": 0.17012987012987013,
+      "ci": [
+        0.1551948051948052,
+        0.18538961038961038
+      ],
+      "p": 8.694172388478461e-113,
+      "p_holm": 2.608251716543538e-112,
+      "verdict": "better"
+    }
+  },
+  "without_near_duplicates": {
+    "tfidf": {
+      "n": 2354,
+      "accuracy": 0.8963466440101954,
+      "accuracy_ci": [
+        0.8840271877655055,
+        0.9082412914188616
+      ],
+      "macro_f1": 0.8958210667045424,
+      "macro_f1_ci": [
+        0.8820393086323535,
+        0.906360344680098
+      ],
+      "invalid_rate": 0.0,
+      "low_margin_share": null
+    },
+    "gemma-zs": {
+      "n": 2354,
+      "accuracy": 0.6482582837723024,
+      "accuracy_ci": [
+        0.6287170773152082,
+        0.6677994902293968
+      ],
+      "macro_f1": 0.6358226559836865,
+      "macro_f1_ci": [
+        0.6150977121262189,
+        0.6501263997387887
+      ],
+      "invalid_rate": 0.0,
+      "low_margin_share": 0.040584415584415584
+    },
+    "opus-zs": {
+      "n": 2354,
+      "accuracy": 0.8704333050127443,
+      "accuracy_ci": [
+        0.856839422259983,
+        0.8840271877655055
+      ],
+      "macro_f1": 0.8681610826902032,
+      "macro_f1_ci": [
+        0.8530711685769063,
+        0.8794380200135745
+      ],
+      "invalid_rate": 0.0004248088360237893,
+      "low_margin_share": null
+    },
+    "haiku-zs": {
+      "n": 2354,
+      "accuracy": 0.7455395072217502,
+      "accuracy_ci": [
+        0.7281117247238743,
+        0.7629566694987255
+      ],
+      "macro_f1": 0.7436970106043879,
+      "macro_f1_ci": [
+        0.7248441895121183,
+        0.7569237771397745
+      ],
+      "invalid_rate": 0.008496176720475786,
+      "low_margin_share": null
+    },
+    "gemma-lora": {
+      "n": 2354,
+      "accuracy": 0.9239592183517417,
+      "accuracy_ci": [
+        0.9133283772302464,
+        0.9345794392523364
+      ],
+      "macro_f1": 0.9248788226044902,
+      "macro_f1_ci": [
+        0.9129794157640305,
+        0.9342465008748984
+      ],
+      "invalid_rate": 0.0,
+      "low_margin_share": 0.06168831168831169
+    },
+    "gguf-q4": {
+      "n": 2354,
+      "accuracy": 0.921410365335599,
+      "accuracy_ci": [
+        0.9103653355989805,
+        0.9320305862361937
+      ],
+      "macro_f1": 0.9218725957913516,
+      "macro_f1_ci": [
+        0.909813128132207,
+        0.9312282826772292
+      ],
+      "invalid_rate": 0.0,
+      "low_margin_share": null
+    },
+    "gguf-q4-free": {
+      "n": 2354,
+      "accuracy": 0.9201359388275276,
+      "accuracy_ci": [
+        0.9090909090909091,
+        0.9307561597281223
+      ],
+      "macro_f1": 0.9225420452528581,
+      "macro_f1_ci": [
+        0.9105743721789635,
+        0.9318641534177847
+      ],
+      "invalid_rate": 0.004248088360237893,
+      "low_margin_share": null
+    },
+    "gemma-lora-other-seed": {
+      "n": 2354,
+      "accuracy": 0.9180118946474086,
+      "accuracy_ci": [
+        0.9069668649107901,
+        0.9290569243840272
+      ],
+      "macro_f1": 0.9182735463094731,
+      "macro_f1_ci": [
+        0.9058871195312111,
+        0.9278971025372863
+      ],
+      "invalid_rate": 0.0,
+      "low_margin_share": 0.06038961038961039
+    }
+  },
+  "per_label_f1": {
+    "activate_my_card": 0.9743589743589743,
+    "age_limit": 1.0,
+    "apple_pay_or_google_pay": 1.0,
+    "atm_support": 1.0,
+    "automatic_top_up": 0.9743589743589743,
+    "balance_not_updated_after_bank_transfer": 0.8,
+    "balance_not_updated_after_cheque_or_cash_deposit": 0.9473684210526315,
+    "beneficiary_not_allowed": 0.8780487804878049,
+    "cancel_transfer": 0.9873417721518988,
+    "card_about_to_expire": 0.9876543209876543,
+    "card_acceptance": 0.9176470588235294,
+    "card_arrival": 0.9135802469135802,
+    "card_delivery_estimate": 0.9135802469135802,
+    "card_linking": 1.0,
+    "card_not_working": 0.9397590361445783,
+    "card_payment_fee_charged": 0.8809523809523809,
+    "card_payment_not_recognised": 0.8205128205128205,
+    "card_payment_wrong_exchange_rate": 0.9285714285714286,
+    "card_swallowed": 0.961038961038961,
+    "cash_withdrawal_charge": 0.961038961038961,
+    "cash_withdrawal_not_recognised": 0.9285714285714286,
+    "change_pin": 0.961038961038961,
+    "compromised_card": 0.8641975308641975,
+    "contactless_not_working": 0.961038961038961,
+    "country_support": 0.975,
+    "declined_card_payment": 0.9382716049382716,
+    "declined_cash_withdrawal": 0.9397590361445783,
+    "declined_transfer": 0.88,
+    "direct_debit_payment_not_recognised": 0.8717948717948718,
+    "disposable_card_limits": 0.8974358974358975,
+    "edit_personal_details": 1.0,
+    "exchange_charge": 0.9487179487179487,
+    "exchange_rate": 0.9176470588235294,
+    "exchange_via_app": 0.926829268292683,
+    "extra_charge_on_statement": 0.9620253164556962,
+    "failed_transfer": 0.8717948717948718,
+    "fiat_currency_support": 0.88,
+    "get_disposable_virtual_card": 0.9367088607594937,
+    "get_physical_card": 0.9523809523809523,
+    "getting_spare_card": 0.975609756097561,
+    "getting_virtual_card": 0.9629629629629629,
+    "lost_or_stolen_card": 0.896551724137931,
+    "lost_or_stolen_phone": 0.9873417721518988,
+    "order_physical_card": 0.9113924050632911,
+    "passcode_forgotten": 0.9876543209876543,
+    "pending_card_payment": 0.9487179487179487,
+    "pending_cash_withdrawal": 0.9512195121951219,
+    "pending_top_up": 0.9367088607594937,
+    "pending_transfer": 0.8433734939759037,
+    "pin_blocked": 0.9367088607594937,
+    "receiving_money": 0.9620253164556962,
+    "refund_not_showing_up": 1.0,
+    "request_refund": 0.975,
+    "reverted_card_payment": 0.95,
+    "supported_cards_and_currencies": 0.9620253164556962,
+    "terminate_account": 0.9876543209876543,
+    "top_up_by_bank_transfer_charge": 0.9090909090909091,
+    "top_up_by_card_charge": 0.9487179487179487,
+    "top_up_by_cash_or_cheque": 0.9367088607594937,
+    "top_up_failed": 0.9156626506024096,
+    "top_up_limits": 1.0,
+    "top_up_reverted": 0.9230769230769231,
+    "topping_up_by_card": 0.8292682926829268,
+    "transaction_charged_twice": 0.9523809523809523,
+    "transfer_fee_charged": 0.9135802469135802,
+    "transfer_into_account": 0.8860759493670886,
+    "transfer_not_received_by_recipient": 0.85,
+    "transfer_timing": 0.8333333333333334,
+    "unable_to_verify_identity": 0.9113924050632911,
+    "verify_my_identity": 0.9090909090909091,
+    "verify_source_of_funds": 1.0,
+    "verify_top_up": 1.0,
+    "virtual_card_not_working": 0.9743589743589743,
+    "visa_or_mastercard": 0.9743589743589743,
+    "why_verify_identity": 0.9285714285714286,
+    "wrong_amount_of_cash_received": 0.9367088607594937,
+    "wrong_exchange_rate_for_cash_withdrawal": 0.9230769230769231
+  },
+  "agreement_gguf_q4_with_primary": 0.9711038961038961,
+  "api_cost": {
+    "opus-zs": {
+      "batch_usd_per_1000": 0.4529387012987013,
+      "standard_usd_per_1000": 0.9058774025974026
+    },
+    "haiku-zs": {
+      "batch_usd_per_1000": 0.007728450487012988,
+      "standard_usd_per_1000": 0.015456900974025975
+    }
+  }
+}
